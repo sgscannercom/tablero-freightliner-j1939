@@ -64,6 +64,13 @@ def test_bam():
     assert s.decodificar_dm1(completo).dtcs == [(639, 14, 1), (1231, 19, 1)]
 
 
+def test_odometro_vdhr():
+    total, viaje = s.decodificar_vdhr(bytes.fromhex("00AF4C00FFFFFFFF"))  # lectura real del tablero
+    assert abs(total - 25127.68) < 1e-6
+    assert viaje is None
+    assert s.decodificar_vdhr(b"\x01") == (None, None)
+
+
 def test_valores_fuera_de_rango_se_recortan():
     assert s.datos_eflp1(s.Estado(aceite_psi=1000))[3] == 0xFA
     assert s.datos_et1(s.Estado(agua_f=-100))[0] == 0

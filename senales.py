@@ -188,6 +188,22 @@ def decodificar_dm1(datos: bytes) -> Dm1:
     return r
 
 
+KM_A_MI = 1 / 1.609344
+
+
+def decodificar_vdhr(datos: bytes) -> tuple[float | None, float | None]:
+    """PGN 0xFEC1 (VDHR): distancia total (SPN 917) y de viaje (SPN 918), 5 m/bit -> km.
+
+    Devuelve None en cada campo que venga como «no disponible» (> 0xFAFFFFFF) o falte.
+    """
+    def campo(trozo: bytes) -> float | None:
+        if len(trozo) < 4:
+            return None
+        crudo = int.from_bytes(trozo, "little")
+        return None if crudo > 0xFAFFFFFF else crudo * 5 / 1000
+    return campo(datos[0:4]), campo(datos[4:8])
+
+
 class ReensambladorBam:
     """Reensambla mensajes multipaquete difundidos (TP.CM BAM 0xEC00 + TP.DT 0xEB00)."""
 

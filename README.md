@@ -18,6 +18,7 @@ lámparas) y muestra lo que transmite el propio tablero.
 
 Tablero probado: etiqueta *A22-742?8-117* (probable A22-74208 «ICU 3S, M2, US, 2 Air Gauge»),
 versión 2.0, fabricado en 2021. **Habla J1939 a 500 kbit/s** como SA 0x17.
+Odómetro leído por CAN: **25 127,7 km (15 613,6 mi)**.
 
 ## Descarga rápida
 
@@ -33,7 +34,10 @@ En **Releases** está `TableroFreightliner.exe`: no necesita Python, solo los dr
 5. **Mensajes**: activar/desactivar cada PGN y cambiar su dirección de origen (SA) o periodo.
 6. **Escucha**: tramas que envía el tablero y su DM1 decodificado (incluye multipaquete BAM).
 7. **Valores normales** devuelve todo a ralentí sin alarmas. Desmarcar **Transmitir** simula que el
-   motor deja de comunicar.
+   motor deja de comunicar (y sirve para solo escuchar al tablero).
+8. **Odómetro** (arriba a la derecha): distancia total que guarda el tablero, en km y millas. Sale de la
+   PGN 0xFEC1 (VDHR, SPN 917, 5 m/bit) que el tablero envía cada segundo. Es solo lectura. El tablero
+   no informa distancia de viaje y no responde a la PGN 0xFEE0.
 
 `--demo` (o la casilla «Demo») usa un bus virtual con un tablero simulado, sin hardware. La ventana
 muestra **[MODO DEMO]** para no confundirlo con el tablero real.

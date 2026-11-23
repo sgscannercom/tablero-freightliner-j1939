@@ -45,17 +45,18 @@ class EstadisticaRx:
 class Enlace:
     """Abre el bus, transmite los mensajes periódicos y registra lo recibido."""
 
-    def __init__(self, bus: can.BusABC, estado: s.Estado, mensajes: list[s.Mensaje]):
+    def __init__(self, bus: can.BusABC, estado: s.Estado, mensajes: list[s.Mensaje], transmitiendo: bool = True):
         self.bus = bus
         self.estado = estado
         self.mensajes = mensajes
-        self.transmitiendo = True
+        self.transmitiendo = transmitiendo
         self.enviadas = 0
         self.errores_tx = 0
         self.ultimo_error = ""
         self.recibidas = 0
         self.rx: dict[tuple, EstadisticaRx] = {}
         self.dm1: dict[int, tuple[float, s.Dm1]] = {}
+        self.odometro: tuple[float | None, float | None, int] | None = None  # (total km, viaje km, SA)
         self._bam = s.ReensambladorBam()
         self._candado = threading.Lock()
         self._parar = threading.Event()
@@ -106,6 +107,8 @@ class Enlace:
                     continue  # eco de nuestras tramas
                 clave: tuple = (pgn, sa)
                 completo = self._bam.procesar(m.arbitration_id, datos)
+                if pgn == 0xFEC1:
+                    self.odometro = (*s.decodificar_vdhr(datos), sa)
                 if pgn == 0xFECA:
                     self.dm1[sa] = (time.monotonic(), s.decodificar_dm1(datos))
                 if completo and completo[0] == 0xFECA:
@@ -352,8 +355,33 @@ class Ventana(QMainWindow):
                   self.boton_conectar, self.transmitir):
             h.addWidget(w)
         h.addStretch()
+        self.odometro = QLabel("Odómetro: –")
+        self.odometro.setToolTip("Distancia total que guarda el tablero (PGN 0xFEC1 VDHR, SPN 917, 5 m/bit). Solo lectura.")
+        self.odometro.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        fuente = self.odometro.font()
+        fuente.setBold(True)
+        self.odometro.setFont(fuente)
+        h.addWidget(self.odometro)
+        h.addSpacing(12)
         h.addWidget(normales)
         return h
+
+    def _mostrar_odometro(self, e: Enlace) -> None:
+        if not e.odometro:
+            self.odometro.setText("Odómetro: esperando 0xFEC1…")
+            return
+        def fmt(x: float) -> str:  # 25127.68 -> "25 127,7"
+            return f"{x:,.1f}".replace(",", " ").replace(".", ",")
+        total, viaje, sa = e.odometro
+        if total is None:
+            texto = "Odómetro: no disponible"
+        else:
+            texto = f"Odómetro: {fmt(total)} km ({fmt(total * s.KM_A_MI)} mi)"
+        if viaje is not None:
+            texto += f"  ·  viaje {fmt(viaje)} km"
+        if sa != SA_TABLERO:
+            texto += f"  [SA 0x{sa:02X}]"
+        self.odometro.setText(texto)
 
     def _pestana_agujas(self) -> QWidget:
         w = QWidget()
@@ -479,8 +507,7 @@ class Ventana(QMainWindow):
                 "a una velocidad distinta de la del tablero) y no podrá transmitir.\n\n"
                 "Desconecte el PCAN-USB del USB unos segundos (o conéctelo una vez con PCAN-View) "
                 "y vuelva a pulsar Conectar.")
-        self.enlace = Enlace(bus, self.estado, self.mensajes)
-        self.enlace.transmitiendo = self.transmitir.isChecked()
+        self.enlace = Enlace(bus, self.estado, self.mensajes, self.transmitir.isChecked())
         self._ultimo_conteo = (time.monotonic(), 0)
         self.boton_conectar.setText("Desconectar")
         for w in (self.canal, self.bitrate, self.demo):
@@ -498,6 +525,7 @@ class Ventana(QMainWindow):
         for w in (self.canal, self.bitrate, self.demo):
             w.setEnabled(True)
         self.estado_barra.setText("Desconectado")
+        self.odometro.setText("Odómetro: –")
 
     # ---------------------------------------------------------------- refresco
     def _refrescar(self) -> None:
@@ -520,6 +548,7 @@ class Ventana(QMainWindow):
             partes.append("⚠ el tablero no transmite nada: revise alimentación/encendido, CAN-H/L invertidos y "
                           "resistencia de 120 Ω")
         self.estado_barra.setText("   |   ".join(partes))
+        self._mostrar_odometro(e)
         self._refrescar_escucha(e)
 
     def _refrescar_escucha(self, e: Enlace) -> None:
