@@ -58,6 +58,9 @@ Fig. 1; el ICU3S usa el mismo conector). Conector 1 = A1–A12/B1–B12, conecto
 | A1 / D3 | Iluminación panel (+) / (−) | opcional |
 | D1 / D2 | Flotador de combustible (+) / (−) | cableado, no CAN |
 
+<img width="1152" height="2046" alt="20261123_145828" src="https://github.com/user-attachments/assets/df865fd1-b963-4cec-8e1d-a7969e4e4c6e" />
+
+
 - **Resistencia de 120 Ω entre CAN-H y CAN-L**: ni el PCAN-USB ni el tablero la traen.
 - Fuente de 12–14 V con límite de corriente (el tablero consume poco).
 - Sin el flotador, el tablero reporta la falla **SPN 96 FMI 5** («FALLAS ACTIVAS 1» en la pantalla).
